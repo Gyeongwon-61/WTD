@@ -1,0 +1,2282 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MapAround - 동네볼거리지도</title>
+  <!-- Google Fonts & Font Awesome for icons -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+  
+  <style>
+    /* -------------------------------------------------------------
+       1. Design System & CSS Variables
+       ------------------------------------------------------------- */
+    :root {
+      --font-primary: 'Outfit', 'Noto Sans KR', sans-serif;
+      
+      /* Color Palette */
+      --bg-app: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-panel: rgba(255, 255, 255, 0.85);
+      --border-color: #e2e8f0;
+      
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --text-light: #94a3b8;
+      
+      /* Brand Accent Colors */
+      --color-primary: #4f46e5;
+      --color-primary-light: #818cf8;
+      --color-primary-dark: #3730a3;
+      --color-primary-alpha: rgba(79, 70, 229, 0.1);
+      
+      --color-accent: #f43f5e;
+      --color-accent-light: #fb7185;
+      --color-accent-alpha: rgba(244, 63, 94, 0.1);
+
+      /* Category Colors */
+      --color-exhibit: #3b82f6;      /* Blue */
+      --color-popup: #ec4899;        /* Pink */
+      --color-event: #10b981;        /* Emerald */
+      --color-concert: #8b5cf6;      /* Purple */
+      --color-festival: #f59e0b;     /* Amber */
+
+      /* Shadows & Transitions */
+      --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+      --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+      --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
+      --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-xl: 24px;
+      --transition-fast: 0.15s ease;
+      --transition-normal: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* Dark Mode variables if preferred */
+    [data-theme="dark"] {
+      --bg-app: #0f172a;
+      --bg-card: #1e293b;
+      --bg-panel: rgba(30, 41, 59, 0.85);
+      --border-color: #334155;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --text-light: #64748b;
+      --color-primary-alpha: rgba(129, 140, 248, 0.15);
+      --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
+      --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.3);
+    }
+
+    /* -------------------------------------------------------------
+       2. Base Reset & Typography
+       ------------------------------------------------------------- */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-primary);
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+      display: flex;
+      flex-direction: column;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      transition: background-color var(--transition-normal), color var(--transition-normal);
+    }
+
+    a, button {
+      color: inherit;
+      text-decoration: none;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    button:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 3px solid var(--color-primary-light);
+      outline-offset: 2px;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: var(--border-color);
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--text-light);
+    }
+
+    /* -------------------------------------------------------------
+       3. Header Styling
+       ------------------------------------------------------------- */
+    header {
+      background-color: var(--bg-card);
+      border-bottom: 1px solid var(--border-color);
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 100;
+      box-shadow: var(--shadow-sm);
+      transition: background-color var(--transition-normal), border-color var(--transition-normal);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-logo {
+      width: 38px;
+      height: 38px;
+      background: linear-gradient(135deg, var(--color-primary), var(--color-primary-light));
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 20px;
+      box-shadow: 0 4px 10px rgba(79, 70, 229, 0.3);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .brand-logo::after {
+      content: '';
+      position: absolute;
+      top: -50%;
+      left: -50%;
+      width: 200%;
+      height: 200%;
+      background: linear-gradient(to right, transparent, rgba(255, 255, 255, 0.3), transparent);
+      transform: rotate(30deg);
+      animation: logo-shine 3s infinite linear;
+    }
+
+    @keyframes logo-shine {
+      0% { transform: translate(-30%, -30%) rotate(30deg); }
+      100% { transform: translate(30%, 30%) rotate(30deg); }
+    }
+
+    .brand-title {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      background: linear-gradient(135deg, var(--text-main), var(--color-primary));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .search-bar-container {
+      flex: 1;
+      max-width: 460px;
+      margin: 0 20px;
+      position: relative;
+    }
+
+    .search-input-wrapper {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 14px;
+      fill: var(--text-muted);
+      width: 18px;
+      height: 18px;
+      pointer-events: none;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 10px 16px 10px 42px;
+      border: 1.5px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      font-size: 14px;
+      font-weight: 500;
+      transition: all var(--transition-fast);
+    }
+
+    .search-input:focus {
+      border-color: var(--color-primary);
+      background-color: var(--bg-card);
+      box-shadow: 0 0 0 3px var(--color-primary-alpha);
+      outline: none;
+    }
+
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .region-select-wrapper {
+      position: relative;
+    }
+
+    .region-select {
+      appearance: none;
+      padding: 8px 36px 8px 16px;
+      border: 1.5px solid var(--border-color);
+      border-radius: var(--radius-md);
+      background-color: var(--bg-card);
+      color: var(--text-main);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color var(--transition-fast);
+    }
+
+    .region-select:hover {
+      border-color: var(--text-light);
+    }
+
+    .select-arrow {
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      pointer-events: none;
+      fill: var(--text-muted);
+      width: 12px;
+      height: 12px;
+    }
+
+    .btn-icon {
+      background: none;
+      border: 1.5px solid var(--border-color);
+      border-radius: var(--radius-md);
+      width: 38px;
+      height: 38px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-main);
+      transition: all var(--transition-fast);
+    }
+
+    .btn-icon:hover {
+      background-color: var(--border-color);
+      transform: translateY(-1px);
+    }
+
+    .btn-icon svg {
+      width: 20px;
+      height: 20px;
+      fill: currentColor;
+    }
+
+    /* -------------------------------------------------------------
+       4. Navigation (Filters) Styling
+       ------------------------------------------------------------- */
+    nav {
+      background-color: var(--bg-card);
+      border-bottom: 1px solid var(--border-color);
+      padding: 10px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 16px;
+      flex-wrap: wrap;
+      z-index: 99;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .filter-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .filter-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-right: 4px;
+    }
+
+    .filter-badge {
+      background-color: var(--bg-app);
+      border: 1px solid var(--border-color);
+      color: var(--text-muted);
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 600;
+      transition: all var(--transition-fast);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .filter-badge:hover {
+      border-color: var(--color-primary-light);
+      color: var(--color-primary);
+      transform: translateY(-1px);
+    }
+
+    .filter-badge.active {
+      background-color: var(--color-primary);
+      border-color: var(--color-primary);
+      color: #ffffff;
+      box-shadow: 0 4px 10px var(--color-primary-alpha);
+    }
+
+    /* Specific category custom styles when active */
+    .filter-badge[data-category="전시"].active { background-color: var(--color-exhibit); border-color: var(--color-exhibit); }
+    .filter-badge[data-category="팝업스토어"].active { background-color: var(--color-popup); border-color: var(--color-popup); }
+    .filter-badge[data-category="행사"].active { background-color: var(--color-event); border-color: var(--color-event); }
+    .filter-badge[data-category="공연"].active { background-color: var(--color-concert); border-color: var(--color-concert); }
+    .filter-badge[data-category="축제"].active { background-color: var(--color-festival); border-color: var(--color-festival); }
+
+    .divider {
+      width: 1px;
+      height: 24px;
+      background-color: var(--border-color);
+    }
+
+    /* -------------------------------------------------------------
+       5. Main Layout & Map Container
+       ------------------------------------------------------------- */
+    main {
+      flex: 1;
+      display: flex;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Map Section */
+    .map-section {
+      flex: 1;
+      position: relative;
+      background-color: #e3ebd9; /* Stylized light land color */
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    [data-theme="dark"] .map-section {
+      background-color: #0c111d;
+    }
+
+    /* Custom Vector Mock Map Container */
+    .mock-map-viewport {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      overflow: hidden;
+      cursor: grab;
+      user-select: none;
+    }
+
+    .mock-map-viewport:active {
+      cursor: grabbing;
+    }
+
+    .mock-map-canvas {
+      width: 3000px;
+      height: 3000px;
+      position: absolute;
+      transform-origin: center center;
+      transition: transform 0.1s ease-out; /* Smooth dragging and zooming */
+      background-size: 100px 100px;
+      background-image: 
+        radial-gradient(circle, var(--border-color) 1px, transparent 1px);
+    }
+
+    /* SVG styled background map elements */
+    .mock-map-svg {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Map UI details like labels */
+    .map-landmark {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-muted);
+      background-color: var(--bg-panel);
+      padding: 4px 8px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-color);
+      box-shadow: var(--shadow-sm);
+      pointer-events: none;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      backdrop-filter: blur(4px);
+    }
+
+    .map-landmark-icon {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: var(--color-primary-light);
+    }
+
+    /* Interactive Map Marker styling */
+    .map-marker {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      cursor: pointer;
+      z-index: 10;
+      transition: transform var(--transition-normal), z-index 0.1s;
+      filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.15));
+    }
+
+    .map-marker:hover {
+      z-index: 15;
+    }
+
+    .map-marker.active {
+      z-index: 20;
+    }
+
+    .marker-pin {
+      width: 36px;
+      height: 36px;
+      border-radius: 50% 50% 50% 0;
+      background-color: var(--color-primary);
+      transform: rotate(-45deg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all var(--transition-normal);
+      border: 2px solid #ffffff;
+    }
+
+    .map-marker.active .marker-pin {
+      transform: rotate(-45deg) scale(1.2);
+      background-color: var(--color-accent);
+      box-shadow: 0 0 15px rgba(244, 63, 94, 0.4);
+    }
+
+    .marker-icon {
+      transform: rotate(45deg);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 20px;
+      height: 20px;
+    }
+
+    /* Category colors for pins */
+    .map-marker[data-category="전시"] .marker-pin { background-color: var(--color-exhibit); }
+    .map-marker[data-category="팝업스토어"] .marker-pin { background-color: var(--color-popup); }
+    .map-marker[data-category="행사"] .marker-pin { background-color: var(--color-event); }
+    .map-marker[data-category="공연"] .marker-pin { background-color: var(--color-concert); }
+    .map-marker[data-category="축제"] .marker-pin { background-color: var(--color-festival); }
+
+    /* Map Floating Controls */
+    .map-controls {
+      position: absolute;
+      bottom: 24px;
+      right: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 50;
+    }
+
+    .btn-map-control {
+      width: 44px;
+      height: 44px;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-md);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-main);
+      transition: all var(--transition-fast);
+    }
+
+    .btn-map-control:hover {
+      background-color: var(--bg-app);
+      transform: translateY(-2px);
+    }
+
+    .btn-map-control svg {
+      width: 20px;
+      height: 20px;
+      fill: currentColor;
+    }
+
+    /* Floating Quick Area Chips on Map */
+    .quick-areas {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      display: flex;
+      gap: 8px;
+      z-index: 50;
+      pointer-events: auto;
+      max-width: calc(100% - 32px);
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+
+    .area-chip {
+      background-color: var(--bg-panel);
+      backdrop-filter: blur(10px);
+      border: 1.5px solid var(--border-color);
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: var(--shadow-sm);
+      white-space: nowrap;
+      transition: all var(--transition-fast);
+    }
+
+    .area-chip:hover {
+      background-color: var(--bg-card);
+      border-color: var(--color-primary);
+      transform: scale(1.03);
+    }
+
+    .area-chip.active {
+      background-color: var(--color-primary);
+      color: #ffffff;
+      border-color: var(--color-primary);
+    }
+
+    /* -------------------------------------------------------------
+       6. Aside Section (Sidebar List / Details)
+       ------------------------------------------------------------- */
+    aside {
+      width: 420px;
+      background-color: var(--bg-card);
+      border-left: 1px solid var(--border-color);
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      flex-direction: column;
+      z-index: 90;
+      position: relative;
+      transition: background-color var(--transition-normal), border-color var(--transition-normal);
+    }
+
+    .aside-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .aside-header-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .count-badge {
+      background-color: var(--color-primary-alpha);
+      color: var(--color-primary);
+      font-size: 12px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 12px;
+    }
+
+    .aside-content {
+      flex: 1;
+      overflow-y: auto;
+      position: relative;
+    }
+
+    /* Cards list styling */
+    .event-list {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .event-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      box-shadow: var(--shadow-sm);
+      transition: all var(--transition-normal);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .event-card::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 4px;
+      background-color: transparent;
+      transition: background-color var(--transition-fast);
+    }
+
+    .event-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-md);
+      border-color: var(--color-primary-light);
+    }
+
+    .event-card.active {
+      border-color: var(--color-primary);
+      box-shadow: 0 4px 15px var(--color-primary-alpha);
+    }
+
+    .event-card.active::before {
+      background-color: var(--color-primary);
+    }
+
+    .event-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .badge-category {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 4px;
+      color: #ffffff;
+    }
+
+    .badge-category[data-category="전시"] { background-color: var(--color-exhibit); }
+    .badge-category[data-category="팝업스토어"] { background-color: var(--color-popup); }
+    .badge-category[data-category="행사"] { background-color: var(--color-event); }
+    .badge-category[data-category="공연"] { background-color: var(--color-concert); }
+    .badge-category[data-category="축제"] { background-color: var(--color-festival); }
+
+    .badge-price {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 4px;
+      background-color: var(--bg-app);
+      border: 1px solid var(--border-color);
+      color: var(--text-muted);
+    }
+
+    .badge-price.free {
+      background-color: var(--color-primary-alpha);
+      border-color: transparent;
+      color: var(--color-primary);
+    }
+
+    .event-card-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-main);
+      line-height: 1.4;
+    }
+
+    .event-card-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .meta-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .meta-item svg {
+      width: 14px;
+      height: 14px;
+      fill: var(--text-light);
+      flex-shrink: 0;
+    }
+
+    .event-card-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .tag {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      background-color: var(--bg-app);
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+
+    /* Featured Event special border */
+    .event-card.featured {
+      background: linear-gradient(var(--bg-card), var(--bg-card)) padding-box,
+                  linear-gradient(135deg, var(--color-primary-light), var(--color-accent-light)) border-box;
+      border: 1.5px solid transparent;
+    }
+
+    .featured-label {
+      position: absolute;
+      top: 0;
+      right: 0;
+      background: linear-gradient(135deg, var(--color-primary), var(--color-accent));
+      color: #ffffff;
+      font-size: 9px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-bottom-left-radius: 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    /* -------------------------------------------------------------
+       7. Detail Panel Overlay (Slides inside aside)
+       ------------------------------------------------------------- */
+    .detail-panel {
+      width: 0;
+      opacity: 0;
+      background-color: var(--bg-card);
+      border-left: 1px solid var(--border-color);
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      flex-direction: column;
+      z-index: 90;
+      transition: width var(--transition-normal), opacity var(--transition-normal);
+      overflow: hidden;
+    }
+
+    .detail-panel.open {
+      width: 420px;
+      opacity: 1;
+    }
+
+    .detail-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background-color: var(--bg-card);
+    }
+
+    .btn-back {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-muted);
+      background: none;
+      border: none;
+    }
+
+    .btn-back:hover {
+      color: var(--color-primary);
+    }
+
+    .btn-back svg {
+      width: 16px;
+      height: 16px;
+      fill: currentColor;
+    }
+
+    .detail-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .detail-hero-image-container {
+      width: 100%;
+      height: 200px;
+      border-radius: var(--radius-lg);
+      position: relative;
+      overflow: hidden;
+      box-shadow: var(--shadow-md);
+      background-color: var(--bg-app);
+      border: 1px solid var(--border-color);
+    }
+
+    .detail-hero-image {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform var(--transition-normal);
+    }
+
+    .detail-hero-image-container:hover .detail-hero-image {
+      transform: scale(1.05);
+    }
+
+    .detail-hero-category {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      font-size: 11px;
+      font-weight: 800;
+      color: #ffffff;
+      padding: 4px 10px;
+      border-radius: 12px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      box-shadow: var(--shadow-sm);
+      z-index: 2;
+    }
+
+    .detail-hero-category[data-category="전시"] { background-color: var(--color-exhibit); }
+    .detail-hero-category[data-category="팝업스토어"] { background-color: var(--color-popup); }
+    .detail-hero-category[data-category="행사"] { background-color: var(--color-event); }
+    .detail-hero-category[data-category="공연"] { background-color: var(--color-concert); }
+    .detail-hero-category[data-category="축제"] { background-color: var(--color-festival); }
+
+    .detail-title {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--text-main);
+      line-height: 1.4;
+    }
+
+    .detail-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .detail-info-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      background-color: var(--bg-app);
+      padding: 16px;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border-color);
+    }
+
+    .info-row {
+      display: flex;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .info-label {
+      width: 80px;
+      font-weight: 700;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .info-value {
+      color: var(--text-main);
+    }
+
+    .detail-desc-box {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .desc-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .desc-text {
+      font-size: 14px;
+      color: var(--text-main);
+      line-height: 1.6;
+    }
+
+    /* Interactive detail action buttons */
+    .detail-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: auto;
+      padding: 16px 20px 24px 20px;
+      border-top: 1px solid var(--border-color);
+      background-color: var(--bg-card);
+    }
+
+    .btn-action {
+      flex: 1;
+      height: 48px;
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 700;
+      transition: all var(--transition-fast);
+    }
+
+    .btn-action-primary {
+      background-color: var(--color-primary);
+      color: #ffffff;
+      border: none;
+      box-shadow: 0 4px 10px var(--color-primary-alpha);
+    }
+
+    .btn-action-primary:hover {
+      background-color: var(--color-primary-dark);
+      transform: translateY(-2px);
+    }
+
+    .btn-action-secondary {
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      border: 1.5px solid var(--border-color);
+    }
+
+    .btn-action-secondary:hover {
+      background-color: var(--border-color);
+      transform: translateY(-2px);
+    }
+
+    .btn-bookmark svg {
+      width: 18px;
+      height: 18px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2px;
+      transition: fill var(--transition-fast), color var(--transition-fast);
+    }
+
+    .btn-bookmark.bookmarked svg {
+      fill: var(--color-accent);
+      stroke: var(--color-accent);
+    }
+
+    .btn-action svg {
+      width: 18px;
+      height: 18px;
+      fill: currentColor;
+    }
+
+    /* -------------------------------------------------------------
+       8. Loading, Empty & Error State Panels
+       ------------------------------------------------------------- */
+    .state-panel {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 24px;
+      text-align: center;
+      height: 100%;
+    }
+
+    .state-icon {
+      width: 64px;
+      height: 64px;
+      margin-bottom: 16px;
+      color: var(--text-light);
+    }
+
+    .state-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 8px;
+    }
+
+    .state-desc {
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    .state-panel.hidden {
+      display: none;
+    }
+
+    /* Skeleton Loading screen animation */
+    .skeleton-card {
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .skeleton-line {
+      height: 14px;
+      background: linear-gradient(90deg, var(--bg-app) 25%, var(--border-color) 50%, var(--bg-app) 75%);
+      background-size: 200% 100%;
+      animation: skeleton-wave 1.5s infinite linear;
+      border-radius: 4px;
+    }
+
+    .skeleton-line.short { width: 40%; }
+    .skeleton-line.medium { width: 70%; }
+    .skeleton-line.long { width: 100%; }
+
+    @keyframes skeleton-wave {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    /* Toast Notification */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      background-color: var(--text-main);
+      color: var(--bg-card);
+      padding: 12px 24px;
+      border-radius: 40px;
+      font-size: 14px;
+      font-weight: 600;
+      box-shadow: var(--shadow-xl);
+      z-index: 1000;
+      opacity: 0;
+      transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.3s;
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+
+    /* -------------------------------------------------------------
+       9. Footer Styling
+       ------------------------------------------------------------- */
+    footer {
+      background-color: var(--bg-card);
+      border-top: 1px solid var(--border-color);
+      padding: 12px 24px;
+      font-size: 12px;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 100;
+      transition: background-color var(--transition-normal), border-color var(--transition-normal);
+    }
+
+    .footer-links {
+      display: flex;
+      gap: 16px;
+    }
+
+    .footer-link:hover {
+      color: var(--color-primary);
+      text-decoration: underline;
+    }
+
+    /* -------------------------------------------------------------
+       10. Responsive Design for Mobile Devices
+       ------------------------------------------------------------- */
+    @media (max-width: 960px) {
+      header {
+        padding: 12px 16px;
+      }
+
+      .search-bar-container {
+        margin: 0 10px;
+      }
+
+      .brand-title {
+        display: none; /* Hide brand name text to save space */
+      }
+
+      main {
+        flex-direction: column;
+      }
+
+      aside {
+        width: 100%;
+        height: 50vh;
+        border-left: none;
+        border-top: 1px solid var(--border-color);
+      }
+
+      .detail-panel {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 70vh;
+        width: 100%;
+        opacity: 1;
+        z-index: 200;
+        transform: translateY(100%);
+        transition: transform var(--transition-normal);
+        border-top: 1px solid var(--border-color);
+        border-left: none;
+      }
+
+      .detail-panel.open {
+        width: 100%;
+        transform: translateY(0);
+      }
+    }
+
+    @media (max-width: 580px) {
+      header {
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+
+      .search-bar-container {
+        order: 3;
+        width: 100%;
+        max-width: 100%;
+        margin: 0;
+      }
+
+      nav {
+        padding: 8px 16px;
+        gap: 8px;
+      }
+
+      .filter-group {
+        width: 100%;
+        overflow-x: auto;
+        padding-bottom: 4px;
+      }
+
+      .filter-label {
+        display: none; /* Hide labels like "Category" to fit icons/badges */
+      }
+
+      .divider {
+        display: none;
+      }
+
+      aside {
+        height: 40vh; /* Adjust list area height on mobile */
+      }
+
+      .quick-areas {
+        top: 12px;
+        left: 12px;
+      }
+
+      .map-controls {
+        bottom: 12px;
+        right: 12px;
+      }
+
+      footer {
+        flex-direction: column;
+        gap: 8px;
+        text-align: center;
+      }
+    }
+
+    /* Leaflet custom styling overrides */
+    .custom-leaflet-icon {
+      background: none !important;
+      border: none !important;
+    }
+    
+    .badge-closing {
+      background-color: var(--color-accent);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 4px;
+      animation: pulse-closing 1.5s infinite ease-in-out;
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      box-shadow: 0 2px 6px var(--color-accent-alpha);
+    }
+
+    @keyframes pulse-closing {
+      0% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(0.97); opacity: 0.85; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+  </style>
+  <!-- Leaflet CSS and JS for real map integration -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+</head>
+<body>
+
+  <!-- App Header -->
+  <header>
+    <div class="brand">
+      <div class="brand-logo" aria-hidden="true">MA</div>
+      <h1 class="brand-title">MapAround</h1>
+    </div>
+    
+    <div class="search-bar-container">
+      <div class="search-input-wrapper">
+        <!-- Search Icon -->
+        <svg class="search-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+        <input type="text" id="search-input" class="search-input" placeholder="전시명, 팝업스토어, 장소, 태그 등 검색..." aria-label="이벤트 검색어 입력">
+      </div>
+    </div>
+
+    <div class="header-controls">
+      <div class="region-select-wrapper">
+        <select id="region-select" class="region-select" aria-label="지역 선택">
+          <option value="all">서울 전체</option>
+          <option value="성수">성수동</option>
+          <option value="홍대">홍대/마포</option>
+          <option value="인사동">인사동/종로</option>
+          <option value="대학로">대학로</option>
+        </select>
+        <!-- Arrow Down Icon -->
+        <svg class="select-arrow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z"/></svg>
+      </div>
+      
+      <!-- Theme toggle button -->
+      <button id="theme-toggle" class="btn-icon" aria-label="다크 모드 토글">
+        <svg id="theme-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9 9-4.03 9-9c0-.46-.04-.92-.1-1.36-.98 1.37-2.58 2.26-4.4 2.26-2.98 0-5.4-2.42-5.4-5.4 0-1.81.89-3.42 2.26-4.4-.44-.06-.9-.1-1.36-.1z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Filter Navigation -->
+  <nav aria-label="이벤트 필터">
+    <div class="filter-group">
+      <span class="filter-label">카테고리</span>
+      <button class="filter-badge active" data-category="all" aria-label="카테고리 전체">전체</button>
+      <button class="filter-badge" data-category="전시" aria-label="전시만 보기">전시</button>
+      <button class="filter-badge" data-category="팝업스토어" aria-label="팝업스토어만 보기">팝업스토어</button>
+      <button class="filter-badge" data-category="행사" aria-label="행사만 보기">행사</button>
+      <button class="filter-badge" data-category="공연" aria-label="공연만 보기">공연</button>
+      <button class="filter-badge" data-category="축제" aria-label="축제만 보기">축제</button>
+    </div>
+    
+    <div class="divider"></div>
+
+    <div class="filter-group">
+      <span class="filter-label">날짜</span>
+      <button class="filter-badge active" data-period="all" aria-label="날짜 전체">전체</button>
+      <button class="filter-badge" data-period="today" aria-label="오늘 진행 중인 것 보기">오늘</button>
+      <button class="filter-badge" data-period="week" aria-label="이번 주에 볼 수 있는 것 보기">이번 주</button>
+      <button class="filter-badge" data-period="month" aria-label="이번 달에 볼 수 있는 것 보기">이번 달</button>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="filter-group">
+      <span class="filter-label">요금</span>
+      <button class="filter-badge active" data-price="all" aria-label="요금 전체">전체</button>
+      <button class="filter-badge" data-price="무료" aria-label="무료 이벤트만 보기">무료</button>
+      <button class="filter-badge" data-price="유료" aria-label="유료 이벤트만 보기">유료</button>
+    </div>
+  </nav>
+
+  <!-- Main View Area -->
+  <main>
+    <!-- Map Section -->
+    <section class="map-section" aria-label="인터랙티브 지도">
+      <!-- Quick navigation chips floating on map -->
+      <div class="quick-areas">
+        <button class="area-chip active" data-area="all">서울 전체</button>
+        <button class="area-chip" data-area="성수">성수동 ✨</button>
+        <button class="area-chip" data-area="홍대">홍대/연남 🎸</button>
+        <button class="area-chip" data-area="인사동">인사동/경복궁 🏯</button>
+        <button class="area-chip" data-area="대학로">대학로 연극거리 🎭</button>
+      </div>
+
+      <!-- Map Viewport (Leaflet with Google Maps Integration) -->
+      <div id="map-viewport" class="mock-map-viewport" style="cursor: default; z-index: 10;"></div>
+
+      <!-- Map Floating Buttons -->
+      <div class="map-controls">
+        <button id="zoom-in" class="btn-map-control" aria-label="지도 확대">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+        </button>
+        <button id="zoom-out" class="btn-map-control" aria-label="지도 축소">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 13H5v-2h14v2z"/></svg>
+        </button>
+        <button id="gps-reset" class="btn-map-control" aria-label="현재 위치 기준 복귀">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4-1.79-4-4-4zm8.94 3c-.51-4.79-4.31-8.59-9.1-9.1V1c0-.55-.45-1-1-1s-1 .45-1 1v.9c-4.79.51-8.59 4.31-9.1 9.1H1c-.55 0-1 .45-1 1s.45 1 1 1h.9c.51 4.79 4.31 8.59 9.1 9.1v.9c0 .55.45 1 1 1s1-.45 1-1v-.9c4.79-.51 8.59-4.31 9.1-9.1h.9c.55 0 1-.45 1-1s-.45-1-1-1h-.9zM12 20c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/></svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- Sidebar / Panel Area -->
+    <aside>
+      <!-- List Header -->
+      <div class="aside-header">
+        <h2 class="aside-header-title">
+          주변 추천 볼거리
+          <span id="event-count-badge" class="count-badge">0</span>
+        </h2>
+      </div>
+
+      <!-- Scrollable content area -->
+      <div class="aside-content">
+        <!-- Event List -->
+        <div id="event-list-container" class="event-list">
+          <!-- Dynamic event cards inserted here -->
+        </div>
+
+        <!-- Skeleton Loading State (Shown only during mock async load) -->
+        <div id="loading-state" class="event-list hidden">
+          <div class="skeleton-card">
+            <div class="skeleton-line short"></div>
+            <div class="skeleton-line long"></div>
+            <div class="skeleton-line medium"></div>
+          </div>
+          <div class="skeleton-card">
+            <div class="skeleton-line short"></div>
+            <div class="skeleton-line long"></div>
+            <div class="skeleton-line medium"></div>
+          </div>
+        </div>
+
+        <!-- Empty State (Shown when no search/filter matches) -->
+        <div id="empty-state" class="state-panel hidden">
+          <!-- Empty State Graphic -->
+          <svg class="state-icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/><path d="M8 15h8"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/>
+          </svg>
+          <div class="state-title">조건에 맞는 볼거리가 없어요</div>
+          <div class="state-desc">다른 카테고리나 필터를 탭하거나 다른 지역을 검색해보세요.</div>
+        </div>
+
+        <!-- Error State (Shown if an exception occurs) -->
+        <div id="error-state" class="state-panel hidden">
+          <!-- Warning Icon -->
+          <svg class="state-icon" style="color: var(--color-accent);" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+          </svg>
+          <div class="state-title">데이터를 불러오는 중 오류가 발생했습니다</div>
+          <div class="state-desc">새로고침 버튼을 눌러 다시 시도해주시기 바랍니다.</div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Detail Slide Panel -->
+    <article id="detail-panel" class="detail-panel" aria-label="이벤트 상세 보기">
+        <div class="detail-header">
+          <button id="btn-detail-close" class="btn-back" aria-label="상세 패널 닫고 목록으로 돌아가기">
+            <!-- Arrow Left Icon -->
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+            목록으로 돌아가기
+          </button>
+        </div>
+        
+        <div class="detail-body">
+          <!-- Visual curation image container -->
+          <div class="detail-hero-image-container">
+            <img id="detail-hero-image" class="detail-hero-image" src="" alt="이벤트 대표 이미지">
+            <span id="detail-hero-category" class="detail-hero-category">전시</span>
+          </div>
+
+          <h3 id="detail-title" class="detail-title">이벤트 제목</h3>
+          
+          <div id="detail-tags" class="detail-tags">
+            <!-- Tags rendered here -->
+          </div>
+
+          <div class="detail-info-grid">
+            <div class="info-row">
+              <span class="info-label">장소</span>
+              <span id="detail-location" class="info-value">어반소스 성수</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">주소</span>
+              <span id="detail-address" class="info-value">서울특별시 성동구 연무장길 12</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">기간</span>
+              <span id="detail-date" class="info-value">2026.06.01 - 2026.06.30</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">이용 요금</span>
+              <span id="detail-price" class="info-value">무료</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">운영 시간</span>
+              <span id="detail-hours" class="info-value">11:00 - 20:00</span>
+            </div>
+          </div>
+
+          <div class="detail-desc-box">
+            <span class="desc-title">소개</span>
+            <p id="detail-description" class="desc-text">상세 정보가 표시됩니다.</p>
+          </div>
+        </div>
+
+        <div class="detail-actions">
+          <button id="btn-save" class="btn-action btn-action-secondary btn-bookmark" aria-label="이벤트 저장하기">
+            <!-- Heart Icon -->
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+            저장
+          </button>
+          <button id="btn-share" class="btn-action btn-action-secondary" aria-label="이벤트 공유하기">
+            <!-- Share Icon -->
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92c0-1.61-1.31-2.92-2.92-2.92z"/></svg>
+            공유
+          </button>
+          <button id="btn-route" class="btn-action btn-action-primary" aria-label="카카오맵에서 길찾기">
+            <!-- Navigation/Compass Icon -->
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/></svg>
+            길찾기
+          </button>
+        </div>
+      </article>
+  </main>
+
+  <!-- App Footer -->
+  <footer>
+    <div>&copy; 2026 MapAround. All rights reserved.</div>
+    <div class="footer-links">
+      <span class="footer-link">이용 약관</span>
+      <span class="footer-link">개인정보 처리방침</span>
+      <a href="https://github.com/" target="_blank" class="footer-link">Github</a>
+      <span class="footer-link" style="cursor: default;" title="추후 외부 지도 서비스 API 실시간 연동 예정">API 연동 준비 중</span>
+    </div>
+  </footer>
+
+  <!-- Toast Element -->
+  <div id="toast" class="toast" role="alert" aria-live="polite">알림 메시지</div>
+
+  <!-- -------------------------------------------------------------
+     11. Core JavaScript Logic
+     ------------------------------------------------------------- -->
+  <script>
+    // Mock Event Data (At least 8 items)
+    const mockEvents = [
+      {
+        id: "evt-001",
+        title: "성수 어반 캔버스: 현대 미술의 경계",
+        category: "전시",
+        locationName: "어반소스 성수",
+        address: "서울특별시 성동구 연무장길 12",
+        area: "성수",
+        startDate: "2026-06-01",
+        endDate: "2026-06-30",
+        openingHours: "11:00 - 20:00 (월요일 휴관)",
+        priceType: "무료",
+        priceText: "무료 입장 (일부 프로그램 사전 예약)",
+        description: "성수동의 낡은 공장지대를 현대적인 팝아트와 스트리트 아트로 재해석한 현대 전시입니다. 국내외 유명 그래피티 작가와 미디어 아티스트가 협업하여 공간 자체를 하나의 거대한 캔버스로 변모시켰습니다. 포토존이 가득하며 체험 세션도 준비되어 있습니다.",
+        latitude: 37.5448,
+        longitude: 127.0536,
+        tags: ["현대미술", "스트리트아트", "인생샷", "무료전시"],
+        isFeatured: true,
+        imageUrl: "assets/evt_001.png"
+      },
+      {
+        id: "evt-002",
+        title: "무신사 뷰티 브랜드 팝업스토어",
+        category: "팝업스토어",
+        locationName: "스퀘어 성수 1호점",
+        address: "서울특별시 성동구 아차산로9길 8",
+        area: "성수",
+        startDate: "2026-06-24",
+        endDate: "2026-07-05",
+        openingHours: "10:30 - 21:00",
+        priceType: "무료",
+        priceText: "무료 (대기 예약 가능)",
+        description: "무신사 뷰티가 제안하는 올여름 메이크업 트렌드를 먼저 경험하고 한정판 기프트 패키지를 만나볼 수 있는 팝업스토어입니다. 맞춤 퍼스널 컬러 진단과 나만의 립스틱 만들기 워크숍이 운영됩니다. 현장 SNS 인증 시 스페셜 굿즈를 증정합니다.",
+        latitude: 37.5458,
+        longitude: 127.0582,
+        tags: ["무신사", "코스메틱", "굿즈증정", "이벤트"],
+        isFeatured: true,
+        imageUrl: "assets/evt_002.png"
+      },
+      {
+        id: "evt-003",
+        title: "인사동 달빛 한옥 음악회",
+        category: "공연",
+        locationName: "경인미술관 뜨락",
+        address: "서울특별시 종로구 인사동10길 11-4",
+        area: "인사동",
+        startDate: "2026-06-25",
+        endDate: "2026-06-27",
+        openingHours: "19:00 - 20:30",
+        priceType: "유료",
+        priceText: "전석 20,000원",
+        description: "고즈넉한 한옥의 야외 정원에서 전통 국악과 현대 재즈의 아름다운 크로스오버 선율을 즐길 수 있는 달빛 음악회입니다. 여름밤의 서정적인 감성을 돋울 수 있도록 따뜻한 전통차와 다과 세트가 기본 제공됩니다.",
+        latitude: 37.5739,
+        longitude: 126.9855,
+        tags: ["한옥콘서트", "국악퓨전", "낭만", "가족과함께"],
+        isFeatured: false,
+        imageUrl: "assets/evt_003.png"
+      },
+      {
+        id: "evt-004",
+        title: "홍대 소규모 플리마켓: 소소한 예술",
+        category: "행사",
+        locationName: "홍대 걷고싶은거리 광장",
+        address: "서울특별시 마포구 어울마당로 120",
+        area: "홍대",
+        startDate: "2026-06-27",
+        endDate: "2026-06-28",
+        openingHours: "13:00 - 19:00",
+        priceType: "무료",
+        priceText: "무료 관람 (구매 비용 별도)",
+        description: "신진 공예 작가와 일러스트레이터들이 손수 만든 굿즈, 독립 출판물, 아기자기한 빈티지 소품들이 한자리에 모이는 플리마켓입니다. 버스킹 공연과 캐리커처 드로잉 존이 상시 운영되어 풍성한 즐길 거리를 선사합니다.",
+        latitude: 37.5562,
+        longitude: 126.9248,
+        tags: ["플리마켓", "핸드메이드", "디자인소품", "버스킹"],
+        isFeatured: false,
+        imageUrl: "assets/evt_004.png"
+      },
+      {
+        id: "evt-005",
+        title: "성수동 로컬 비어 페스티벌",
+        category: "축제",
+        locationName: "성수동 언더스탠드에비뉴",
+        address: "서울특별시 성동구 왕십리로 63",
+        area: "성수",
+        startDate: "2026-06-26",
+        endDate: "2026-06-28",
+        openingHours: "15:00 - 22:00",
+        priceType: "유료",
+        priceText: "기본 시음 패스 12,000원",
+        description: "성수동 인근의 로컬 수제 맥주 브루어리들이 참여하여 시그니처 맥주를 선보이는 도심 속 양조장 페스티벌입니다. 다양한 푸드트럭 먹거리와 일렉트로닉 DJ 라인업이 준비되어 있어 지친 한 주의 스트레스를 날릴 수 있습니다.",
+        latitude: 37.5428,
+        longitude: 127.0428,
+        tags: ["수제맥주", "푸드트럭", "뮤직DJ", "축제"],
+        isFeatured: true,
+        imageUrl: "assets/evt_005.png"
+      },
+      {
+        id: "evt-006",
+        title: "대학로 연극 '사랑의 정석' 특별 공연",
+        category: "공연",
+        locationName: "아트포레스트 2관",
+        address: "서울특별시 종로구 대학로12길 73",
+        area: "대학로",
+        startDate: "2026-06-01",
+        endDate: "2026-07-31",
+        openingHours: "14:00 / 17:00 / 19:30",
+        priceType: "유료",
+        priceText: "R석 40,000원 / S석 30,000원",
+        description: "대학로에서 누적 관객 10만 명을 돌파한 인기 로맨틱 코미디 연극입니다. 현실적인 남녀 간의 연애 서사를 위트 있는 대사와 배우들의 명품 연기로 풀어내어, 연인들이 함께 관람하기에 가장 추천하는 베스트 연극입니다.",
+        latitude: 37.5818,
+        longitude: 127.0028,
+        tags: ["대학로연극", "로맨틱코미디", "실내데이트", "네이버예약"],
+        isFeatured: false,
+        imageUrl: "assets/evt_006.png"
+      },
+      {
+        id: "evt-007",
+        title: "홍대 레트로 게임 캐릭터 팝업",
+        category: "팝업스토어",
+        locationName: "AK Plaza 홍대 3층",
+        address: "서울특별시 마포구 양화로 188",
+        area: "홍대",
+        startDate: "2026-06-15",
+        endDate: "2026-07-10",
+        openingHours: "11:00 - 22:00",
+        priceType: "무료",
+        priceText: "무료 입장 (MD 상품 구매 시 사은품 증정)",
+        description: "90년대 큰 인기를 끌었던 추억의 도트 게임 캐릭터들을 굿즈와 전시로 재현한 레트로 팝업스토어입니다. 직접 아케이드 게임을 플레이할 수 있는 미니 오락실 공간이 마련되어 있으며, 한정판 한글판 티셔츠와 키링을 단독 판매합니다.",
+        latitude: 37.5575,
+        longitude: 126.9242,
+        tags: ["레트로", "캐릭터굿즈", "오락실체험", "홍대핫플"],
+        isFeatured: false,
+        imageUrl: "assets/evt_004.png" // Reused
+      },
+      {
+        id: "evt-008",
+        title: "경복궁 야간 특별 관람",
+        category: "축제",
+        locationName: "경복궁 일원",
+        address: "서울특별시 사직로 161",
+        area: "인사동",
+        startDate: "2026-05-01",
+        endDate: "2026-06-30",
+        openingHours: "19:00 - 21:30 (입장 마감 20:30)",
+        priceType: "유료",
+        priceText: "3,000원 (한복 착용자 무료)",
+        description: "달빛 아래 빛나는 아름다운 궁궐의 밤 풍경을 감상할 수 있는 연례 특별 프로그램입니다. 은은한 조명 and 한국 전통 건축양식이 빚어내는 장엄하고 고풍스러운 야경 속에서 힐링 산책을 즐겨보세요. 온라인 사전 예약 필수입니다.",
+        latitude: 37.5796,
+        longitude: 126.9770,
+        tags: ["야간개장", "경복궁", "야경명소", "한복할인"],
+        isFeatured: true,
+        imageUrl: "assets/evt_003.png" // Reused (traditional night hanok courtyard)
+      },
+      {
+        id: "evt-009",
+        title: "서울시립미술관 상설 기획 전시: 시대의 증인들",
+        category: "전시",
+        locationName: "서울시립미술관 서소문본관",
+        address: "서울특별시 중구 덕수궁길 61",
+        area: "인사동",
+        startDate: "2026-05-15",
+        endDate: "2026-08-30",
+        openingHours: "10:00 - 20:00 (월요일 휴관)",
+        priceType: "무료",
+        priceText: "무료",
+        description: "한국 현대 미술사의 거장들이 남긴 발자취를 통해 시대상을 조명하는 소장품 특별 전시입니다. 회화, 조각, 미디어 아트를 아우르는 다채로운 컬렉션을 한자리에서 무료로 감상하실 수 있습니다.",
+        latitude: 37.5641,
+        longitude: 126.9738,
+        tags: ["시립미술관", "미술관데이트", "소장품전시", "무료"],
+        isFeatured: false,
+        imageUrl: "assets/evt_001.png"
+      },
+      {
+        id: "evt-010",
+        title: "성수동 빈티지 팝업 팩토리",
+        category: "팝업스토어",
+        locationName: "성수 대림창고 뒤편 공터",
+        address: "서울특별시 성동구 성수이로 74",
+        area: "성수",
+        startDate: "2026-06-25",
+        endDate: "2026-06-28", // Closing soon!
+        openingHours: "12:00 - 21:00",
+        priceType: "무료",
+        priceText: "무료 입장",
+        description: "유럽 각지에서 수입한 오리지널 빈티지 가구, 포스터, 레트로 소품 및 빈티지 의류를 파격적인 가격에 만날 수 있는 기간 한정 팝업 팩토리입니다. 재즈 라이브 디제잉 세션도 운영됩니다.",
+        latitude: 37.5415,
+        longitude: 127.0564,
+        tags: ["빈티지소품", "대림창고", "가구인테리어", "마감임박"],
+        isFeatured: true,
+        imageUrl: "assets/evt_002.png"
+      },
+      {
+        id: "evt-011",
+        title: "홍대 인디 밴드 야외 버스킹 페스티벌",
+        category: "공연",
+        locationName: "홍대 걷고싶은거리 야외공연장",
+        address: "서울특별시 마포구 어울마당로 130",
+        area: "홍대",
+        startDate: "2026-06-26",
+        endDate: "2026-06-28", // Closing soon!
+        openingHours: "16:00 - 21:30",
+        priceType: "무료",
+        priceText: "무료 관람",
+        description: "홍대 인디 신을 대표하는 젊은 밴드들과 싱어송라이터 15개 팀이 릴레이로 라이브 버스킹을 펼치는 여름 밤의 낭만 음악 페스티벌입니다. 별도 예매 없이 자유롭게 스탠딩 관람이 가능합니다.",
+        latitude: 37.5568,
+        longitude: 126.9240,
+        tags: ["인디밴드", "라이브공연", "홍대버스킹", "마감임박"],
+        isFeatured: false,
+        imageUrl: "assets/evt_004.png"
+      },
+      {
+        id: "evt-012",
+        title: "한남 바이닐 쇼케이스 & DJ 파티",
+        category: "행사",
+        locationName: "현대카드 뮤직 라이브러리",
+        address: "서울특별시 용산구 이태원로 246",
+        area: "홍대", // Reused area group for proximity/layout
+        startDate: "2026-06-25",
+        endDate: "2026-06-29", // Closing soon!
+        openingHours: "18:00 - 23:00",
+        priceType: "유료",
+        priceText: "입장 티켓 15,000원",
+        description: "희귀 바이닐 레코드를 함께 청음하고 국내 정상급 테크노/하우스 DJ들의 세련된 사운드 셀렉션을 음미할 수 있는 트렌디한 네트워킹 이벤트 및 바이닐 쇼케이스입니다.",
+        latitude: 37.5358,
+        longitude: 127.0016,
+        tags: ["현대카드", "뮤직라이브러리", "DJ파티", "LP레코드"],
+        isFeatured: true,
+        imageUrl: "assets/evt_005.png"
+      }
+    ];
+
+    // Coordinate settings for each quick-area (Leaflet style)
+    const areaLatLngs = {
+      all: { lat: 37.555, lng: 126.985, zoom: 11 },
+      성수: { lat: 37.544, lng: 127.056, zoom: 14 },
+      홍대: { lat: 37.556, lng: 126.924, zoom: 14 },
+      인사동: { lat: 37.575, lng: 126.980, zoom: 14 },
+      대학로: { lat: 37.582, lng: 127.002, zoom: 14 }
+    };
+
+    // Application State Variables
+    let currentTheme = localStorage.getItem("theme") || "light";
+    let activeFilters = {
+      category: "all",
+      period: "all",
+      price: "all",
+      region: "all",
+      searchQuery: ""
+    };
+    let bookmarkedEvents = JSON.parse(localStorage.getItem("bookmarks")) || [];
+    let selectedEventId = null;
+
+    // Leaflet map instance and markers group
+    let map;
+    let markersLayer;
+
+    // DOM Elements
+    const mapViewport = document.getElementById("map-viewport");
+    const eventListContainer = document.getElementById("event-list-container");
+    const eventCountBadge = document.getElementById("event-count-badge");
+    const searchInput = document.getElementById("search-input");
+    const regionSelect = document.getElementById("region-select");
+    const themeToggle = document.getElementById("theme-toggle");
+    const themeIcon = document.getElementById("theme-icon");
+    const detailPanel = document.getElementById("detail-panel");
+    const btnDetailClose = document.getElementById("btn-detail-close");
+    const loadingState = document.getElementById("loading-state");
+    const emptyState = document.getElementById("empty-state");
+    const errorState = document.getElementById("error-state");
+    const toast = document.getElementById("toast");
+
+    // Action buttons in details panel
+    const btnSave = document.getElementById("btn-save");
+    const btnShare = document.getElementById("btn-share");
+    const btnRoute = document.getElementById("btn-route");
+
+    // -------------------------------------------------------------
+    // Initialization
+    // -------------------------------------------------------------
+    document.addEventListener("DOMContentLoaded", () => {
+      // Set Theme
+      document.documentElement.setAttribute("data-theme", currentTheme);
+      updateThemeIcon();
+
+      // Initialize Leaflet Map with Google Maps
+      map = L.map('map-viewport', {
+        zoomControl: false,
+        attributionControl: false
+      }).setView([37.555, 126.985], 11); // Lowered zoom to show a wider area
+
+      L.tileLayer('https://{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {
+        maxZoom: 20,
+        subdomains: ['mt0', 'mt1', 'mt2', 'mt3']
+      }).addTo(map);
+
+      markersLayer = L.layerGroup().addTo(map);
+      
+      // Load initial events list and markers
+      renderEvents();
+
+      // Setup Listeners
+      setupThemeListener();
+      setupFilterListeners();
+      setupMapInteractions();
+      setupSearchListener();
+      setupDetailActionListeners();
+    });
+
+    // -------------------------------------------------------------
+    // Rendering Logic (Map Markers & Card Lists)
+    // -------------------------------------------------------------
+    function renderEvents() {
+      // Show loading mock
+      loadingState.classList.remove("hidden");
+      eventListContainer.classList.add("hidden");
+      emptyState.classList.add("hidden");
+      
+      // Filter list of events
+      const filtered = getFilteredEvents();
+
+      // Render count badge
+      eventCountBadge.textContent = filtered.length;
+
+      // Mock slightly delayed UI loading for realistic premium UX
+      setTimeout(() => {
+        loadingState.classList.add("hidden");
+        
+        if (filtered.length === 0) {
+          eventListContainer.classList.add("hidden");
+          emptyState.classList.remove("hidden");
+          markersLayer.clearLayers();
+        } else {
+          emptyState.classList.add("hidden");
+          eventListContainer.classList.remove("hidden");
+          
+          // Draw cards list
+          renderCardList(filtered);
+          // Draw map markers
+          renderMapMarkers(filtered);
+        }
+      }, 250);
+    }
+
+    function getFilteredEvents() {
+      const today = new Date("2026-06-25"); // Anchor today date as specified in current local time metadata
+
+      return mockEvents.filter(evt => {
+        // Category Filter
+        if (activeFilters.category !== "all" && evt.category !== activeFilters.category) return false;
+
+        // Price Filter
+        if (activeFilters.price !== "all" && evt.priceType !== activeFilters.price) return false;
+
+        // Region / Area Filter
+        if (activeFilters.region !== "all" && activeFilters.region !== "all" && evt.area !== activeFilters.region) return false;
+
+        // Date Filter logic
+        const start = new Date(evt.startDate);
+        const end = new Date(evt.endDate);
+        
+        if (activeFilters.period === "today") {
+          // Check if today falls between startDate and endDate
+          if (today < start || today > end) return false;
+        } else if (activeFilters.period === "week") {
+          // This week: next 7 days from today
+          const nextWeek = new Date(today);
+          nextWeek.setDate(today.getDate() + 7);
+          // Overlap check
+          if (end < today || start > nextWeek) return false;
+        } else if (activeFilters.period === "month") {
+          // This month: until end of current month
+          const nextMonth = new Date(today.getFullYear(), today.getMonth() + 1, 1);
+          if (end < today || start > nextMonth) return false;
+        }
+
+        // Search Filter logic
+        if (activeFilters.searchQuery) {
+          const q = activeFilters.searchQuery.toLowerCase();
+          const matchTitle = evt.title.toLowerCase().includes(q);
+          const matchLoc = evt.locationName.toLowerCase().includes(q);
+          const matchDesc = evt.description.toLowerCase().includes(q);
+          const matchTags = evt.tags.some(tag => tag.toLowerCase().includes(q));
+          if (!matchTitle && !matchLoc && !matchDesc && !matchTags) return false;
+        }
+
+        return true;
+      });
+    }
+
+    function checkClosingSoon(endDateStr) {
+      const today = new Date("2026-06-25");
+      const end = new Date(endDateStr);
+      const diffTime = end - today;
+      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+      return diffDays >= 0 && diffDays <= 3; // 3일 이내 마감
+    }
+
+    function renderCardList(events) {
+      eventListContainer.innerHTML = "";
+
+      events.forEach(evt => {
+        const isBookmarked = bookmarkedEvents.includes(evt.id);
+        const isClosingSoon = checkClosingSoon(evt.endDate);
+        const card = document.createElement("div");
+        card.className = `event-card ${evt.isFeatured ? 'featured' : ''} ${evt.id === selectedEventId ? 'active' : ''}`;
+        card.setAttribute("tabindex", "0");
+        card.setAttribute("role", "button");
+        card.setAttribute("aria-label", `${evt.title}, ${evt.category}, 위치: ${evt.locationName}, 요금: ${evt.priceText}`);
+        card.dataset.id = evt.id;
+
+        card.innerHTML = `
+          ${evt.isFeatured ? '<div class="featured-label">Featured</div>' : ''}
+          <div class="event-card-header">
+            <span class="badge-category" data-category="${evt.category}">${evt.category}</span>
+            ${isClosingSoon ? '<span class="badge-closing">마감 임박 🚨</span>' : ''}
+            <span class="badge-price ${evt.priceType === '무료' ? 'free' : ''}">${evt.priceText}</span>
+          </div>
+          <h3 class="event-card-title">${evt.title}</h3>
+          <div class="event-card-meta">
+            <div class="meta-item">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
+              <span>${evt.locationName} (${evt.area})</span>
+            </div>
+            <div class="meta-item">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11z"/></svg>
+              <span>${formatDate(evt.startDate)} - ${formatDate(evt.endDate)}</span>
+            </div>
+          </div>
+          <div class="event-card-tags">
+            ${evt.tags.map(t => `<span class="tag">#${t}</span>`).join("")}
+          </div>
+        `;
+
+        // Card Select Action
+        card.addEventListener("click", () => selectEvent(evt.id, true));
+        card.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            selectEvent(evt.id, true);
+          }
+        });
+
+        eventListContainer.appendChild(card);
+      });
+    }
+
+    function renderMapMarkers(events) {
+      markersLayer.clearLayers();
+
+      events.forEach(evt => {
+        const isClosingSoon = checkClosingSoon(evt.endDate);
+        const markerHtml = `
+          <div class="map-marker ${evt.id === selectedEventId ? 'active' : ''}" data-id="${evt.id}">
+            <div class="marker-pin">
+              <span class="marker-icon">${getCategorySymbol(evt.category)}</span>
+            </div>
+            ${isClosingSoon ? '<div style="position: absolute; top: -14px; left: 50%; transform: translateX(-50%); background-color: var(--color-accent); color: white; font-size: 8px; font-weight: 800; padding: 1px 4px; border-radius: 4px; white-space: nowrap; box-shadow: 0 1px 3px rgba(0,0,0,0.2);">마감임박</div>' : ''}
+          </div>
+        `;
+
+        const customIcon = L.divIcon({
+          html: markerHtml,
+          className: 'custom-leaflet-icon',
+          iconSize: [36, 36],
+          iconAnchor: [18, 36]
+        });
+
+        const marker = L.marker([evt.latitude, evt.longitude], { icon: customIcon });
+        marker.on('click', () => {
+          selectEvent(evt.id, true);
+        });
+        marker.addTo(markersLayer);
+      });
+    }
+
+    function getCategorySymbol(cat) {
+      switch (cat) {
+        case "전시": return "🎨";
+        case "팝업스토어": return "🛍️";
+        case "행사": return "🎈";
+        case "공연": return "🎸";
+        case "축제": return "🍻";
+        default: return "📍";
+      }
+    }
+
+    function formatDate(dateStr) {
+      // YYYY-MM-DD -> YY.MM.DD
+      const parts = dateStr.split("-");
+      return `${parts[0].slice(2)}.${parts[1]}.${parts[2]}`;
+    }
+
+    // -------------------------------------------------------------
+    // Core Selection and Panning Interaction
+    // -------------------------------------------------------------
+    function selectEvent(id, animateMap = false) {
+      selectedEventId = id;
+      const evt = mockEvents.find(e => e.id === id);
+
+      // Focus Marker visually
+      document.querySelectorAll(".map-marker").forEach(el => {
+        if (el.dataset.id === id) el.classList.add("active");
+        else el.classList.remove("active");
+      });
+
+      // Highlight active card
+      document.querySelectorAll(".event-card").forEach(el => {
+        if (el.dataset.id === id) {
+          el.classList.add("active");
+          el.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        } else {
+          el.classList.remove("active");
+        }
+      });
+
+      if (evt) {
+        // Open/Update Detail slide panel
+        openDetailPanel(evt);
+
+        // Animate Leaflet map view to center on the selected marker location
+        if (animateMap && map) {
+          map.setView([evt.latitude, evt.longitude], 15);
+        }
+      }
+    }
+
+    function openDetailPanel(evt) {
+      const isSaved = bookmarkedEvents.includes(evt.id);
+      const isClosingSoon = checkClosingSoon(evt.endDate);
+      
+      const categoryBadge = document.getElementById("detail-hero-category");
+      categoryBadge.textContent = evt.category;
+      categoryBadge.setAttribute("data-category", evt.category);
+
+      const heroImg = document.getElementById("detail-hero-image");
+      heroImg.src = evt.imageUrl || "";
+      heroImg.alt = `${evt.title} 이미지`;
+
+      document.getElementById("detail-title").textContent = evt.title;
+      document.getElementById("detail-location").textContent = evt.locationName;
+      document.getElementById("detail-address").textContent = evt.address;
+      
+      const dateVal = `${formatDate(evt.startDate)} - ${formatDate(evt.endDate)}`;
+      document.getElementById("detail-date").innerHTML = isClosingSoon 
+        ? `${dateVal} <span class="badge-closing" style="margin-left: 8px;">마감 임박 🚨</span>` 
+        : dateVal;
+      
+      document.getElementById("detail-price").textContent = evt.priceText;
+      document.getElementById("detail-hours").textContent = evt.openingHours;
+      document.getElementById("detail-description").textContent = evt.description;
+
+      // Render tags inside details
+      const tagsContainer = document.getElementById("detail-tags");
+      tagsContainer.innerHTML = evt.tags.map(t => `<span class="tag">#${t}</span>`).join("");
+
+      // Update Save button visual state
+      updateSaveButtonVisual(isSaved);
+
+      // Add actual values to actions buttons
+      btnRoute.onclick = () => {
+        const query = encodeURIComponent(`${evt.locationName} ${evt.address}`);
+        window.open(`https://map.kakao.com/?q=${query}`, "_blank");
+      };
+
+      btnShare.onclick = () => {
+        const shareData = {
+          title: `[MapAround] ${evt.title}`,
+          text: `[${evt.category}] ${evt.title}\n장소: ${evt.locationName}\n기간: ${evt.startDate} ~ ${evt.endDate}`,
+          url: window.location.href
+        };
+
+        if (navigator.share) {
+          navigator.share(shareData)
+            .then(() => showToast("공유하기 완료!"))
+            .catch(() => showToast("공유하기 취소됨."));
+        } else {
+          // Clipboard fallback
+          navigator.clipboard.writeText(`${shareData.title}\n${shareData.text}\n바로가기: ${shareData.url}`)
+            .then(() => showToast("클립보드에 상세 이벤트 링크가 복사되었습니다!"))
+            .catch(() => showToast("클립보드 복사에 실패했습니다."));
+        }
+      };
+
+      btnSave.onclick = () => {
+        const index = bookmarkedEvents.indexOf(evt.id);
+        if (index > -1) {
+          bookmarkedEvents.splice(index, 1);
+          showToast("내 저장 목록에서 삭제되었습니다.");
+          updateSaveButtonVisual(false);
+        } else {
+          bookmarkedEvents.push(evt.id);
+          showToast("내 저장 목록에 추가되었습니다!");
+          updateSaveButtonVisual(true);
+        }
+        localStorage.setItem("bookmarks", JSON.stringify(bookmarkedEvents));
+      };
+
+      detailPanel.classList.add("open");
+    }
+
+    function updateSaveButtonVisual(isSaved) {
+      if (isSaved) {
+        btnSave.classList.add("bookmarked");
+        btnSave.innerHTML = `
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+          저장됨
+        `;
+      } else {
+        btnSave.classList.remove("bookmarked");
+        btnSave.innerHTML = `
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+          저장
+        `;
+      }
+    }
+
+    function closeDetailPanel() {
+      detailPanel.classList.remove("open");
+      selectedEventId = null;
+      // Remove highlights from both cards and map markers
+      document.querySelectorAll(".map-marker").forEach(el => el.classList.remove("active"));
+      document.querySelectorAll(".event-card").forEach(el => el.classList.remove("active"));
+    }
+
+    // -------------------------------------------------------------
+    // Map Interaction Bindings
+    // -------------------------------------------------------------
+    function setupMapInteractions() {
+      // Zoom Controls buttons
+      document.getElementById("zoom-in").addEventListener("click", () => {
+        if (map) map.zoomIn();
+      });
+
+      document.getElementById("zoom-out").addEventListener("click", () => {
+        if (map) map.zoomOut();
+      });
+
+      document.getElementById("gps-reset").addEventListener("click", () => {
+        if (map) {
+          map.setView([37.555, 126.985], 11); // Centered on Seoul with lowered zoom
+          showToast("원래 지도로 돌아왔습니다.");
+        }
+      });
+    }
+
+    // -------------------------------------------------------------
+    // Filters & Area Navigator Handlers
+    // -------------------------------------------------------------
+    function setupFilterListeners() {
+      // Category Navigation badges
+      document.querySelectorAll("nav button[data-category]").forEach(btn => {
+        btn.addEventListener("click", (e) => {
+          document.querySelectorAll("nav button[data-category]").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          
+          activeFilters.category = btn.dataset.category;
+          closeDetailPanel();
+          renderEvents();
+        });
+      });
+
+      // Date Navigation badges
+      document.querySelectorAll("nav button[data-period]").forEach(btn => {
+        btn.addEventListener("click", (e) => {
+          document.querySelectorAll("nav button[data-period]").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+
+          activeFilters.period = btn.dataset.period;
+          closeDetailPanel();
+          renderEvents();
+        });
+      });
+
+      // Price navigation badges
+      document.querySelectorAll("nav button[data-price]").forEach(btn => {
+        btn.addEventListener("click", (e) => {
+          document.querySelectorAll("nav button[data-price]").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+
+          activeFilters.price = btn.dataset.price;
+          closeDetailPanel();
+          renderEvents();
+        });
+      });
+
+      // Top Header Region selector dropdown
+      regionSelect.addEventListener("change", (e) => {
+        const regionValue = e.target.value;
+        activeFilters.region = regionValue;
+
+        // Synchronize floating map chips
+        document.querySelectorAll(".area-chip").forEach(chip => {
+          if (chip.dataset.area === regionValue) chip.classList.add("active");
+          else chip.classList.remove("active");
+        });
+
+        closeDetailPanel();
+        renderEvents();
+
+        // Pan map automatically
+        if (areaLatLngs[regionValue] && map) {
+          const target = areaLatLngs[regionValue];
+          map.setView([target.lat, target.lng], target.zoom);
+        }
+      });
+
+      // Floating map area navigation chips
+      document.querySelectorAll(".area-chip").forEach(chip => {
+        chip.addEventListener("click", () => {
+          const area = chip.dataset.area;
+          
+          document.querySelectorAll(".area-chip").forEach(c => c.classList.remove("active"));
+          chip.classList.add("active");
+
+          // Sync dropdown
+          regionSelect.value = area;
+          activeFilters.region = area;
+
+          closeDetailPanel();
+          renderEvents();
+
+          if (areaLatLngs[area] && map) {
+            const target = areaLatLngs[area];
+            map.setView([target.lat, target.lng], target.zoom);
+          }
+        });
+      });
+    }
+
+    // -------------------------------------------------------------
+    // Search Functionality
+    // -------------------------------------------------------------
+    function setupSearchListener() {
+      let debounceTimeout;
+      searchInput.addEventListener("input", (e) => {
+        clearTimeout(debounceTimeout);
+        debounceTimeout = setTimeout(() => {
+          activeFilters.searchQuery = e.target.value.trim();
+          closeDetailPanel();
+          renderEvents();
+        }, 150); // Small debounce for smooth UI responsiveness
+      });
+    }
+
+    // -------------------------------------------------------------
+    // Detail Action Handlers
+    // -------------------------------------------------------------
+    function setupDetailActionListeners() {
+      btnDetailClose.addEventListener("click", () => {
+        closeDetailPanel();
+      });
+    }
+
+    // -------------------------------------------------------------
+    // Theme Management
+    // -------------------------------------------------------------
+    function setupThemeListener() {
+      themeToggle.addEventListener("click", () => {
+        currentTheme = currentTheme === "light" ? "dark" : "light";
+        document.documentElement.setAttribute("data-theme", currentTheme);
+        localStorage.setItem("theme", currentTheme);
+        updateThemeIcon();
+        showToast(currentTheme === "dark" ? "다크 모드가 켜졌습니다." : "라이트 모드가 켜졌습니다.");
+      });
+    }
+
+    function updateThemeIcon() {
+      if (currentTheme === "dark") {
+        // Render Sun Icon
+        themeIcon.innerHTML = `
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zM2 13h2c.55 0 1-.45 1-1s-.45-1-1-1H2c-.55 0-1 .45-1 1s.45 1 1 1zm18 0h2c.55 0 1-.45 1-1s-.45-1-1-1h-2c-.55 0-1 .45-1 1s.45 1 1 1zM11 2v2c0 .55.45 1 1 1s1-.45 1-1V2c0-.55-.45-1-1-1s-1 .45-1 1zm0 18v2c0 .55.45 1 1 1s1-.45 1-1v-2c0-.55-.45-1-1-1s-1 .45-1 1zM5.99 4.58c-.39-.39-1.03-.39-1.41 0s-.39 1.03 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0s.39-1.03 0-1.41L5.99 4.58zm12.37 12.37c-.39-.39-1.03-.39-1.41 0s-.39 1.03 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0s.39-1.03 0-1.41l-1.06-1.06zm1.06-12.37c-.39-.39-1.03-.39-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41s1.03.39 1.41 0l1.06-1.06c.39-.39.39-1.03 0-1.41zm-12.37 12.37c-.39-.39-1.03-.39-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41s1.03.39 1.41 0l1.06-1.06c.39-.39.39-1.03 0-1.41z"/></svg>
+        `;
+      } else {
+        // Render Moon Icon
+        themeIcon.innerHTML = `
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9 9-4.03 9-9c0-.46-.04-.92-.1-1.36-.98 1.37-2.58 2.26-4.4 2.26-2.98 0-5.4-2.42-5.4-5.4 0-1.81.89-3.42 2.26-4.4-.44-.06-.9-.1-1.36-.1z"/></svg>
+        `;
+      }
+    }
+
+    // -------------------------------------------------------------
+    // Helper Toast System
+    // -------------------------------------------------------------
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add("show");
+      setTimeout(() => {
+        toast.classList.remove("show");
+      }, 2500);
+    }
+  </script>
+</body>
+</html>
